@@ -114,16 +114,16 @@ contract DeployBMNTokenAdvanced is Script {
             result.tokenAddress = tokenAddress;
             result.aliceTransferSuccess = aliceSuccess;
             result.bobTransferSuccess = bobSuccess;
-            result.deployTxHash = vm.lastCallGasUsed() > 0 ? bytes32(uint256(1)) : bytes32(0);
+            result.deployTxHash = bytes32(uint256(1)); // Placeholder for actual tx hash
             result.gasUsed = gasStart - gasleft();
             
-            console2.log("✓ Deployment successful!");
+            console2.log("[OK] Deployment successful!");
             console2.log("  Token address:", tokenAddress);
             console2.log("  Gas used:", result.gasUsed);
         } catch Error(string memory reason) {
-            console2.log("✗ Deployment failed:", reason);
+            console2.log("[FAIL] Deployment failed:", reason);
         } catch {
-            console2.log("✗ Deployment failed: Unknown error");
+            console2.log("[FAIL] Deployment failed: Unknown error");
         }
         
         vm.stopBroadcast();
@@ -144,7 +144,10 @@ contract DeployBMNTokenAdvanced is Script {
             tokenAddress = expectedAddress;
         } else {
             // Deploy new token
-            bytes memory creationCode = type(BMNToken).creationCode;
+            bytes memory creationCode = abi.encodePacked(
+                type(BMNToken).creationCode,
+                abi.encode(deployer)
+            );
             tokenAddress = factory.deploy(SALT, creationCode);
             require(tokenAddress == expectedAddress, "Address mismatch");
             console2.log("Token deployed at:", tokenAddress);
@@ -161,8 +164,8 @@ contract DeployBMNTokenAdvanced is Script {
             bobSuccess = token.transfer(BOB, BOB_AMOUNT);
             
             console2.log("Transfers completed:");
-            console2.log("  Alice:", aliceSuccess ? "✓" : "✗", token.balanceOf(ALICE) / 10**18, "BMN");
-            console2.log("  Bob:", bobSuccess ? "✓" : "✗", token.balanceOf(BOB) / 10**18, "BMN");
+            console2.log("  Alice:", aliceSuccess ? "[OK]" : "[FAIL]", token.balanceOf(ALICE) / 10**18, "BMN");
+            console2.log("  Bob:", bobSuccess ? "[OK]" : "[FAIL]", token.balanceOf(BOB) / 10**18, "BMN");
         } else {
             console2.log("Insufficient balance for transfers");
         }
@@ -215,14 +218,14 @@ contract DeployBMNTokenAdvanced is Script {
             if (result.tokenAddress != address(0)) {
                 successCount++;
                 console2.log("\n", result.chainName, ":");
-                console2.log("  Status: ✓ SUCCESS");
+                console2.log("  Status: [OK] SUCCESS");
                 console2.log("  Token:", result.tokenAddress);
-                console2.log("  Alice transfer:", result.aliceTransferSuccess ? "✓" : "✗");
-                console2.log("  Bob transfer:", result.bobTransferSuccess ? "✓" : "✗");
+                console2.log("  Alice transfer:", result.aliceTransferSuccess ? "[OK]" : "[FAIL]");
+                console2.log("  Bob transfer:", result.bobTransferSuccess ? "[OK]" : "[FAIL]");
                 console2.log("  Gas used:", result.gasUsed);
             } else {
                 console2.log("\n", result.chainName, ":");
-                console2.log("  Status: ✗ FAILED");
+                console2.log("  Status: [FAIL] FAILED");
             }
         }
         

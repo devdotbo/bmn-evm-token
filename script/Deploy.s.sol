@@ -87,7 +87,8 @@ contract DeployBMNToken is Script {
         } else {
             // Deploy the contract using CREATE3
             bytes memory creationCode = abi.encodePacked(
-                type(BMNToken).creationCode
+                type(BMNToken).creationCode,
+                abi.encode(deployer)
             );
             
             console2.log("Deploying BMNToken...");
@@ -96,7 +97,6 @@ contract DeployBMNToken is Script {
             require(deployed == expectedAddress, "Deployment address mismatch!");
             
             console2.log("BMNToken deployed successfully at:", deployed);
-            console2.log("Transaction hash:", vm.lastCallGasUsed());
             
             // Connect to deployed token
             BMNToken token = BMNToken(deployed);
@@ -120,8 +120,11 @@ contract DeployBMNToken is Script {
     function performTokenTransfers(BMNToken token, string memory chainName) internal {
         console2.log("\nPerforming token transfers on", chainName, "...");
         
+        // Get deployer address
+        address deployer = vm.addr(vm.envUint("DEPLOYER_PRIVATE_KEY"));
+        
         // Check deployer balance
-        uint256 deployerBalance = token.balanceOf(msg.sender);
+        uint256 deployerBalance = token.balanceOf(deployer);
         console2.log("Deployer balance:", deployerBalance);
         
         require(
@@ -142,12 +145,12 @@ contract DeployBMNToken is Script {
         console2.log("Transfer to Bob successful. Balance:", token.balanceOf(BOB));
         
         // Log final deployer balance
-        console2.log("\nFinal deployer balance:", token.balanceOf(msg.sender));
+        console2.log("\nFinal deployer balance:", token.balanceOf(deployer));
     }
     
     // Helper function to compute deployment address without deployment
     function computeDeploymentAddress() external view {
-        address deployer = vm.envAddress("DEPLOYER_ADDRESS");
+        address deployer = vm.envAddress("DEPLOYER");
         ICREATE3Factory factory = ICREATE3Factory(CREATE3_FACTORY_MAINNET);
         address expectedAddress = factory.getDeployed(deployer, SALT);
         
