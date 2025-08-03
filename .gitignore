@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+dependencies/
+
+# Build artifacts
+out/
+artifacts/
+cache/
+coverage/
+typechain/
+typechain-types/
+
+# Environment files
+.env
+.env.local
+.env.production.local
+.env.development.local
+.env.test.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Testing
+coverage.json
+*.coverage.json
+coverage/
+
+# Hardhat files
+cache/
+artifacts/
+
+# Foundry files
+out/
+cache_forge/
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Package manager
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+
+# Misc
+.DS_Store
+*.pem
+lib/
