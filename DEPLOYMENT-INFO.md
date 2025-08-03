@@ -12,13 +12,13 @@
 ### Base Mainnet
 - **Chain ID**: 8453
 - **Contract**: `0x8287CD2aC7E227D9D927F998EB600a0683a832A1`
-- **Block Explorer**: https://basescan.org/address/0x8287cd2ac7e227d9d927f998eb600a0683a832a1
+- **Block Explorer**: https://basescan.org/address/0x8287CD2aC7E227D9D927F998EB600a0683a832A1
 - **Status**: ✅ Deployed & Verified
 
 ### Etherlink Mainnet
 - **Chain ID**: 42793
 - **Contract**: `0x8287CD2aC7E227D9D927F998EB600a0683a832A1`
-- **Block Explorer**: https://explorer.etherlink.com/address/0x8287cd2ac7e227d9d927f998eb600a0683a832a1
+- **Block Explorer**: https://explorer.etherlink.com/address/0x8287CD2aC7E227D9D927F998EB600a0683a832A1
 - **Status**: ✅ Deployed & Verified
 
 ## Token Distribution
@@ -46,6 +46,8 @@
 
 ## Contract Verification
 Both deployments are verified and source code is available on the respective block explorers.
+
+For detailed verification status and processes, see [VERIFICATION-STATUS.md](./VERIFICATION-STATUS.md).
 
 ## For Bridge Development
 When implementing the bridge:

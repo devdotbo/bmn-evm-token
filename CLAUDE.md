@@ -4,18 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a Foundry-based EVM/Solidity smart contract project. The project is currently in its initial setup phase and needs proper initialization.
+This is a Foundry-based EVM/Solidity smart contract project for the BMN (Bridge Me Not) token. The project implements an ERC20 token with CREATE2 deployment for deterministic cross-chain addresses.
 
 ## Development Commands
 
-### Initial Setup
+### Project Setup
 ```bash
-# Initialize Foundry project structure (if not already done)
-forge init --no-commit
-
-# Install dependencies
-forge install
-
 # Build contracts
 forge build
 
@@ -75,28 +69,29 @@ forge script script/Deploy.s.sol --rpc-url <NETWORK> --broadcast --verify
 
 ### Project Structure
 The project follows standard Foundry conventions:
-- `src/` - Smart contracts
+- `src/` - Smart contracts (BMNToken.sol)
 - `test/` - Test files (unit, fuzz, invariant tests)
 - `script/` - Deployment and interaction scripts
 - `lib/` - Git submodule dependencies (forge-std)
 - `dependencies/` - Vendored dependencies:
-  - **solmate-6.8.0**: Gas-optimized Solidity building blocks (ERC20, ERC721, auth patterns)
+  - **solmate-6.8.0**: Gas-optimized Solidity building blocks (ERC20, Owned patterns)
   - **create2-helpers-0.5.0**: Utilities for CREATE2 deployments
 
 ### Key Dependencies
 1. **Forge Standard Library** (`lib/forge-std`): Testing framework and utilities
-2. **Solmate**: Modern, gas-efficient implementations of common patterns
-3. **CREATE2 Helpers**: Utilities for deterministic deployments using CREATE2
+2. **Solmate**: Gas-efficient ERC20 and Owned implementations
+3. **CREATE2 Helpers**: Utilities for deterministic cross-chain deployments
 
 ### Foundry Configuration
-The project needs a `foundry.toml` file in the root directory. Key configuration includes:
-- Solidity version and optimizer settings
-- Test configuration (fuzz runs, invariant settings)
-- RPC endpoints and API keys for deployments
-- Remappings for imports
+The project uses `foundry.toml` configuration including:
+- Solidity version 0.8.25 with optimizer enabled
+- Test configuration for comprehensive testing
+- RPC endpoints for Base and Etherlink networks
+- API keys for contract verification
+- Remappings for dependency imports
 
 ### Testing Strategy
-Follow the Foundry testing conventions detailed in `foundery.md`:
+Follow Foundry testing conventions:
 - Unit tests: `test_FunctionName_Condition`
 - Revert tests: `test_RevertWhen_Condition`
 - Fuzz tests: `testFuzz_FunctionName`
@@ -110,17 +105,16 @@ Follow the Foundry testing conventions detailed in `foundery.md`:
 
 ## Development Workflow
 
-1. Create contracts in `src/` directory
-2. Write comprehensive tests in `test/`
-3. Create deployment scripts in `script/`
-4. Configure `foundry.toml` for project needs
-5. Use environment variables for sensitive data (private keys, RPC URLs)
-6. Deploy using forge scripts with verification
+1. Write comprehensive tests in `test/` directory
+2. Create deployment scripts in `script/` directory
+3. Configure environment variables for sensitive data
+4. Deploy using forge scripts with verification
+5. Verify contracts on block explorers
 
-## Next Steps
+## BMN Token Details
 
-Since this is a new project, the following structure should be created:
-1. Initialize with `forge init --no-commit` if not done
-2. Create `foundry.toml` configuration
-3. Set up `src/`, `test/`, and `script/` directories
-4. Configure remappings for the vendored dependencies
+- **Token Name**: Bridge Me Not (BMN)
+- **Contract Address**: `0x8287CD2aC7E227D9D927F998EB600a0683a832A1`
+- **Total Supply**: 10,000,000 BMN
+- **Deployed Networks**: Base Mainnet, Etherlink Mainnet
+- **Deployment Method**: CREATE2 for deterministic addresses

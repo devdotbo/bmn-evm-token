@@ -82,16 +82,23 @@ contract DeployBMNToken is BaseCreate2Script {
             // Perform transfers
             performTokenTransfers(token, chainName);
         } else {
-            // Deploy using CREATE2
+            // Deploy using CREATE2 directly
             console2.log("Deploying BMNToken...");
-            address deployed = _create2IfNotDeployed(deployerAddr, SALT, initCode);
             
-            require(deployed == expectedAddress, "Deployment address mismatch!");
+            // Deploy with CREATE2 factory call
+            (bool success, ) = CREATE2_FACTORY.call(bytes.concat(SALT, initCode));
+            require(success, "CREATE2 deployment failed");
             
-            console2.log("BMNToken deployed successfully at:", deployed);
+            // Verify deployment
+            assembly {
+                codeSize := extcodesize(expectedAddress)
+            }
+            require(codeSize > 0, "Contract deployment failed");
+            
+            console2.log("BMNToken deployed successfully at:", expectedAddress);
             
             // Connect to deployed token
-            BMNToken token = BMNToken(deployed);
+            BMNToken token = BMNToken(expectedAddress);
             
             // Verify deployment
             console2.log("Token name:", token.name());
