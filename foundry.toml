@@ -9,7 +9,7 @@ gas_reports = ["*"]
 remappings = [
     "forge-std/=dependencies/forge-std/src/",
     "solmate/=dependencies/solmate-6.8.0/src/",
-    "create3-factory/=dependencies/zeframlou-create3-factory-567d6ec78cd0545f2fb18135dcb68298a5a1ef09/src/"
+    "create2-helpers/=dependencies/create2-helpers-0.5.0/src/"
 ]
 
 [rpc_endpoints]
@@ -28,3 +28,7 @@ runs = 256
 runs = 256
 depth = 15
 fail_on_revert = false
+
+[dependencies]
+create2-helpers = "0.5.0"
+solmate = "6.8.0"

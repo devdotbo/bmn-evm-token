@@ -4,12 +4,12 @@ pragma solidity ^0.8.25;
 import {Script} from "forge-std/Script.sol";
 import {console2} from "forge-std/console2.sol";
 import {BMNToken} from "../src/BMNToken.sol";
-import {ICREATE3Factory} from "create3-factory/ICREATE3Factory.sol";
+import {BaseCreate2Script} from "create2-helpers/BaseCreate2Script.sol";
 
-contract DeployBMNTokenAdvanced is Script {
-    // CREATE3 Factory addresses by chain
-    mapping(string => address) public create3Factories;
-    
+// Import CREATE2 factory address constant
+address constant CREATE2_FACTORY = 0x4e59b44847b379578588920cA78FbF26c0B4956C;
+
+contract DeployBMNTokenAdvanced is BaseCreate2Script {
     // Recipient addresses
     address constant ALICE = 0x240E2588e35FB9D3D60B283B45108a49972FFFd8;
     address constant BOB = 0xfdF1dDeB176BEA06c7430166e67E615bC312b7B5;
@@ -33,32 +33,18 @@ contract DeployBMNTokenAdvanced is Script {
     
     DeploymentResult[] public deploymentResults;
     
-    constructor() {
-        // Initialize CREATE3 factory addresses
-        create3Factories["mainnet"] = 0x9fBB3DF7C40Da2e5A0dE984fFE2CCB7C47cd0ABf;
-        create3Factories["base"] = 0x9fBB3DF7C40Da2e5A0dE984fFE2CCB7C47cd0ABf;
-        create3Factories["optimism"] = 0x9fBB3DF7C40Da2e5A0dE984fFE2CCB7C47cd0ABf;
-        create3Factories["arbitrum"] = 0x9fBB3DF7C40Da2e5A0dE984fFE2CCB7C47cd0ABf;
-        create3Factories["polygon"] = 0x9fBB3DF7C40Da2e5A0dE984fFE2CCB7C47cd0ABf;
-        create3Factories["avalanche"] = 0x9fBB3DF7C40Da2e5A0dE984fFE2CCB7C47cd0ABf;
-        create3Factories["bsc"] = 0x9fBB3DF7C40Da2e5A0dE984fFE2CCB7C47cd0ABf;
-        create3Factories["gnosis"] = 0x9fBB3DF7C40Da2e5A0dE984fFE2CCB7C47cd0ABf;
-        create3Factories["fantom"] = 0x9fBB3DF7C40Da2e5A0dE984fFE2CCB7C47cd0ABf;
-        // Add Etherlink when factory address is known
-    }
-    
     function run() external {
         // Load configuration
         uint256 deployerPrivateKey = vm.envUint("DEPLOYER_PRIVATE_KEY");
-        address deployer = vm.addr(deployerPrivateKey);
+        address deployerAddr = vm.addr(deployerPrivateKey);
         
         console2.log("BMNToken Multi-Chain Deployment");
         console2.log("===============================");
-        console2.log("Deployer:", deployer);
+        console2.log("Deployer:", deployerAddr);
         console2.log("Salt:", vm.toString(SALT));
         
         // Compute expected address
-        address expectedAddress = computeExpectedAddress(deployer);
+        address expectedAddress = computeExpectedAddress(deployerAddr);
         console2.log("Expected token address (all chains):", expectedAddress);
         console2.log("");
         
@@ -77,16 +63,10 @@ contract DeployBMNTokenAdvanced is Script {
         uint256 deployerPrivateKey,
         string memory chainName
     ) internal {
-        address deployer = vm.addr(deployerPrivateKey);
-        address factoryAddress = create3Factories[chainName];
-        
-        if (factoryAddress == address(0)) {
-            console2.log("Skipping", chainName, "- CREATE3 factory not configured");
-            return;
-        }
+        address deployerAddr = vm.addr(deployerPrivateKey);
         
         console2.log("\n>>> Deploying to", chainName, "<<<");
-        console2.log("Factory address:", factoryAddress);
+        console2.log("CREATE2 Factory address:", CREATE2_FACTORY);
         
         // Create fork for deployment
         string memory rpcUrl = getRpcUrl(chainName);
@@ -106,7 +86,7 @@ contract DeployBMNTokenAdvanced is Script {
         DeploymentResult memory result;
         result.chainName = chainName;
         
-        try this.deployAndTransfer(factoryAddress, deployer) returns (
+        try this.deployAndTransfer(deployerAddr) returns (
             address tokenAddress,
             bool aliceSuccess,
             bool bobSuccess
@@ -132,23 +112,28 @@ contract DeployBMNTokenAdvanced is Script {
     }
     
     function deployAndTransfer(
-        address factoryAddress,
-        address deployer
+        address deployerAddr
     ) external returns (address tokenAddress, bool aliceSuccess, bool bobSuccess) {
-        ICREATE3Factory factory = ICREATE3Factory(factoryAddress);
-        address expectedAddress = factory.getDeployed(deployer, SALT);
+        // Prepare init code for BMNToken
+        bytes memory initCode = abi.encodePacked(
+            type(BMNToken).creationCode,
+            abi.encode(deployerAddr)
+        );
+        
+        // Get the expected deployment address
+        address expectedAddress = vm.computeCreate2Address(
+            SALT,
+            keccak256(initCode),
+            CREATE2_FACTORY
+        );
         
         // Check if already deployed
         if (expectedAddress.code.length > 0) {
             console2.log("Token already deployed at:", expectedAddress);
             tokenAddress = expectedAddress;
         } else {
-            // Deploy new token
-            bytes memory creationCode = abi.encodePacked(
-                type(BMNToken).creationCode,
-                abi.encode(deployer)
-            );
-            tokenAddress = factory.deploy(SALT, creationCode);
+            // Deploy new token using CREATE2
+            tokenAddress = _create2IfNotDeployed(deployerAddr, SALT, initCode);
             require(tokenAddress == expectedAddress, "Address mismatch");
             console2.log("Token deployed at:", tokenAddress);
         }
@@ -156,7 +141,7 @@ contract DeployBMNTokenAdvanced is Script {
         // Perform transfers
         BMNToken token = BMNToken(tokenAddress);
         
-        uint256 balance = token.balanceOf(deployer);
+        uint256 balance = token.balanceOf(deployerAddr);
         console2.log("Deployer balance:", balance / 10**18, "BMN");
         
         if (balance >= ALICE_AMOUNT + BOB_AMOUNT) {
@@ -171,9 +156,16 @@ contract DeployBMNTokenAdvanced is Script {
         }
     }
     
-    function computeExpectedAddress(address deployer) internal view returns (address) {
-        address factory = create3Factories["mainnet"];
-        return ICREATE3Factory(factory).getDeployed(deployer, SALT);
+    function computeExpectedAddress(address deployerAddr) internal view returns (address) {
+        bytes memory initCode = abi.encodePacked(
+            type(BMNToken).creationCode,
+            abi.encode(deployerAddr)
+        );
+        return vm.computeCreate2Address(
+            SALT,
+            keccak256(initCode),
+            CREATE2_FACTORY
+        );
     }
     
     function getConfiguredChains() internal view returns (string[] memory) {
@@ -236,12 +228,12 @@ contract DeployBMNTokenAdvanced is Script {
     // Utility function to verify deployment without executing
     function verify() external view {
         uint256 deployerPrivateKey = vm.envUint("DEPLOYER_PRIVATE_KEY");
-        address deployer = vm.addr(deployerPrivateKey);
+        address deployerAddr = vm.addr(deployerPrivateKey);
         
         console2.log("Deployment Verification");
         console2.log("======================");
-        console2.log("Deployer:", deployer);
-        console2.log("Expected token address:", computeExpectedAddress(deployer));
+        console2.log("Deployer:", deployerAddr);
+        console2.log("Expected token address:", computeExpectedAddress(deployerAddr));
         
         string[] memory chains = getConfiguredChains();
         console2.log("\nConfigured chains:");

@@ -1,0 +1,20 @@
+BMN Token Deployment Information
+================================
+
+Contract: BMNToken
+Address: 0xe666570DDa40948c6Ba9294440ffD28ab59C8325
+Deployer: 0x5f29827e25dc174a6A51C99e6811Bbd7581285b0
+Deployment Method: CREATE3
+
+Constructor Arguments:
+0x0000000000000000000000005f29827e25dc174a6a51c99e6811bbd7581285b0
+
+Compiler Settings:
+- Version: v0.8.25+commit.b61c2a91
+- Optimization: Enabled
+- Runs: 200
+- EVM Version: Paris
+
+Dependencies:
+- Solmate 6.8.0 (ERC20)
+- Solmate 6.8.0 (Owned)

@@ -4,13 +4,12 @@ pragma solidity ^0.8.25;
 import {Script} from "forge-std/Script.sol";
 import {console2} from "forge-std/console2.sol";
 import {BMNToken} from "../src/BMNToken.sol";
-import {ICREATE3Factory} from "create3-factory/ICREATE3Factory.sol";
+import {BaseCreate2Script} from "create2-helpers/BaseCreate2Script.sol";
 
-contract DeployBMNToken is Script {
-    // CREATE3 Factory addresses
-    address constant CREATE3_FACTORY_MAINNET = 0x9fBB3DF7C40Da2e5A0dE984fFE2CCB7C47cd0ABf;
-    address constant CREATE3_FACTORY_BASE = 0x9fBB3DF7C40Da2e5A0dE984fFE2CCB7C47cd0ABf; // Same on Base
-    
+// Import CREATE2 factory address constant
+address constant CREATE2_FACTORY = 0x4e59b44847b379578588920cA78FbF26c0B4956C;
+
+contract DeployBMNToken is BaseCreate2Script {
     // Recipient addresses
     address constant ALICE = 0x240E2588e35FB9D3D60B283B45108a49972FFFd8;
     address constant BOB = 0xfdF1dDeB176BEA06c7430166e67E615bC312b7B5;
@@ -25,29 +24,19 @@ contract DeployBMNToken is Script {
     function run() external {
         // Load private key from environment
         uint256 deployerPrivateKey = vm.envUint("DEPLOYER_PRIVATE_KEY");
-        address deployer = vm.addr(deployerPrivateKey);
+        address deployerAddr = vm.addr(deployerPrivateKey);
         
-        console2.log("Deploying BMNToken with deployer:", deployer);
+        console2.log("Deploying BMNToken with deployer:", deployerAddr);
         console2.log("=========================================");
         
         // Deploy to Base
         console2.log("\nDeploying to Base...");
-        deployToChain(
-            deployerPrivateKey,
-            "base",
-            CREATE3_FACTORY_BASE
-        );
+        deployToChain(deployerPrivateKey, "base");
         
         // Deploy to Etherlink (if RPC is available)
         if (bytes(vm.envOr("ETHERLINK_RPC_URL", string(""))).length > 0) {
             console2.log("\nDeploying to Etherlink...");
-            // Note: Need to verify the CREATE3 Factory address on Etherlink
-            // For now, we assume it's the same address
-            deployToChain(
-                deployerPrivateKey,
-                "etherlink",
-                CREATE3_FACTORY_MAINNET
-            );
+            deployToChain(deployerPrivateKey, "etherlink");
         } else {
             console2.log("\nSkipping Etherlink deployment (ETHERLINK_RPC_URL not set)");
         }
@@ -55,17 +44,25 @@ contract DeployBMNToken is Script {
     
     function deployToChain(
         uint256 deployerPrivateKey,
-        string memory chainName,
-        address create3Factory
+        string memory chainName
     ) internal {
-        address deployer = vm.addr(deployerPrivateKey);
+        address deployerAddr = vm.addr(deployerPrivateKey);
         
         // Start broadcast
         vm.startBroadcast(deployerPrivateKey);
         
-        // Get the deployment address
-        ICREATE3Factory factory = ICREATE3Factory(create3Factory);
-        address expectedAddress = factory.getDeployed(deployer, SALT);
+        // Prepare init code for BMNToken
+        bytes memory initCode = abi.encodePacked(
+            type(BMNToken).creationCode,
+            abi.encode(deployerAddr)
+        );
+        
+        // Get the expected deployment address
+        address expectedAddress = vm.computeCreate2Address(
+            SALT,
+            keccak256(initCode),
+            CREATE2_FACTORY
+        );
         
         console2.log("Expected deployment address:", expectedAddress);
         
@@ -85,14 +82,9 @@ contract DeployBMNToken is Script {
             // Perform transfers
             performTokenTransfers(token, chainName);
         } else {
-            // Deploy the contract using CREATE3
-            bytes memory creationCode = abi.encodePacked(
-                type(BMNToken).creationCode,
-                abi.encode(deployer)
-            );
-            
+            // Deploy using CREATE2
             console2.log("Deploying BMNToken...");
-            address deployed = factory.deploy(SALT, creationCode);
+            address deployed = _create2IfNotDeployed(deployerAddr, SALT, initCode);
             
             require(deployed == expectedAddress, "Deployment address mismatch!");
             
@@ -121,10 +113,10 @@ contract DeployBMNToken is Script {
         console2.log("\nPerforming token transfers on", chainName, "...");
         
         // Get deployer address
-        address deployer = vm.addr(vm.envUint("DEPLOYER_PRIVATE_KEY"));
+        address deployerAddr = vm.addr(vm.envUint("DEPLOYER_PRIVATE_KEY"));
         
         // Check deployer balance
-        uint256 deployerBalance = token.balanceOf(deployer);
+        uint256 deployerBalance = token.balanceOf(deployerAddr);
         console2.log("Deployer balance:", deployerBalance);
         
         require(
@@ -145,14 +137,21 @@ contract DeployBMNToken is Script {
         console2.log("Transfer to Bob successful. Balance:", token.balanceOf(BOB));
         
         // Log final deployer balance
-        console2.log("\nFinal deployer balance:", token.balanceOf(deployer));
+        console2.log("\nFinal deployer balance:", token.balanceOf(deployerAddr));
     }
     
     // Helper function to compute deployment address without deployment
     function computeDeploymentAddress() external view {
-        address deployer = vm.envAddress("DEPLOYER");
-        ICREATE3Factory factory = ICREATE3Factory(CREATE3_FACTORY_MAINNET);
-        address expectedAddress = factory.getDeployed(deployer, SALT);
+        address deployerAddr = vm.envAddress("DEPLOYER");
+        bytes memory initCode = abi.encodePacked(
+            type(BMNToken).creationCode,
+            abi.encode(deployerAddr)
+        );
+        address expectedAddress = vm.computeCreate2Address(
+            SALT,
+            keccak256(initCode),
+            CREATE2_FACTORY
+        );
         
         console2.log("BMNToken will be deployed at:", expectedAddress);
         console2.log("(Same address on all chains)");

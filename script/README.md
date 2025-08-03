@@ -1,12 +1,12 @@
 # BMNToken Deployment Scripts
 
-This directory contains deployment scripts for the BMNToken contract using CREATE3 for deterministic cross-chain addresses.
+This directory contains deployment scripts for the BMNToken contract using CREATE2 for deterministic cross-chain addresses.
 
 ## Scripts
 
 ### Deploy.s.sol
 Main deployment script that:
-- Deploys BMNToken to Base and Etherlink using CREATE3 Factory
+- Deploys BMNToken to Base and Etherlink using CREATE2 Factory
 - Transfers 1M tokens each to Alice and Bob
 - Handles contract verification
 - Provides clear logging of deployment process
@@ -81,10 +81,9 @@ forge script script/Deploy.s.sol:DeployBMNToken --sig "computeDeploymentAddress(
 
 ## Deployment Details
 
-### CREATE3 Factory Addresses
-- Mainnet: `0x9fBB3DF7C40Da2e5A0dE984fFE2CCB7C47cd0ABf`
-- Base: `0x9fBB3DF7C40Da2e5A0dE984fFE2CCB7C47cd0ABf`
-- Other chains: Same address (CREATE3 Factory is deployed at the same address across chains)
+### CREATE2 Factory Address
+- All chains: `0x4e59b44847b379578588920cA78FbF26c0B4956C`
+- This is the canonical CREATE2 factory address deployed on most EVM chains
 
 ### Token Distribution
 After deployment, the script automatically transfers:
@@ -92,9 +91,9 @@ After deployment, the script automatically transfers:
 - 1,000,000 BMN to Bob: `0xfdF1dDeB176BEA06c7430166e67E615bC312b7B5`
 
 ### Deterministic Address
-The token will be deployed to the same address on all chains due to CREATE3:
+The token will be deployed to the same address on all chains due to CREATE2:
 - Salt: `keccak256("BMNToken-v1.0.0")`
-- The final address depends on the deployer address and salt
+- The final address depends on the deployer address, salt, and contract bytecode
 
 ## Troubleshooting
 
@@ -119,5 +118,5 @@ The script checks if a contract exists at the expected address. If it does, it s
 1. **Never commit `.env` file** - It contains private keys
 2. **Use a dedicated deployer account** - Don't use your main wallet
 3. **Test on testnets first** - Ensure everything works before mainnet
-4. **Verify factory addresses** - Confirm CREATE3 Factory addresses for new chains
+4. **Verify factory addresses** - Confirm CREATE2 Factory address is deployed on new chains
 5. **Check recipient addresses** - Ensure Alice and Bob addresses are correct

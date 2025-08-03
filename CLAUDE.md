@@ -81,12 +81,12 @@ The project follows standard Foundry conventions:
 - `lib/` - Git submodule dependencies (forge-std)
 - `dependencies/` - Vendored dependencies:
   - **solmate-6.8.0**: Gas-optimized Solidity building blocks (ERC20, ERC721, auth patterns)
-  - **CREATE3 Factory**: For deterministic cross-chain deployments
+  - **create2-helpers-0.5.0**: Utilities for CREATE2 deployments
 
 ### Key Dependencies
 1. **Forge Standard Library** (`lib/forge-std`): Testing framework and utilities
 2. **Solmate**: Modern, gas-efficient implementations of common patterns
-3. **CREATE3 Factory**: Enables same-address deployments across multiple chains
+3. **CREATE2 Helpers**: Utilities for deterministic deployments using CREATE2
 
 ### Foundry Configuration
 The project needs a `foundry.toml` file in the root directory. Key configuration includes:
